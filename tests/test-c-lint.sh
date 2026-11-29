@@ -2,6 +2,11 @@
 set -eu
 
 srcdir=${1:-.}
+# Normalize to absolute so the expected run-c-lint.sh arguments match
+# regardless of how the caller spells the source directory (in-tree
+# builds pass a relative top_srcdir, VPATH/distcheck builds an
+# absolute one).
+srcdir=$(CDPATH= cd -- "$srcdir" && pwd)
 failures=0
 
 ok()

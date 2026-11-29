@@ -349,6 +349,7 @@ EXTRA_DIST = \
 	tests/test-app-icon.c \
 	tests/test-alsa-pcm-state.c \
 	tests/test-alsa-volume.c \
+	tests/test-charset-repair.c \
 	tests/test-filebrowser.c \
 	tests/test-font-load.c \
 	tests/test-hidpi-scale.c \
@@ -368,6 +369,7 @@ EXTRA_DIST = \
 	tests/test-pluginenum.c \
 	tests/test-popup-position.c \
 	tests/test-release-tools.sh \
+	tests/test-text-filter.c \
 	tests/test-xentry.c \
 	tools/build-deb.sh \
 	tools/check-release-version.sh \
