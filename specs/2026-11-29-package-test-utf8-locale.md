@@ -56,6 +56,10 @@
 - `make deb` and the release workflow's package jobs are now
   deterministic about the fontset tests regardless of the runner's
   locale.
-- Releasing 1.2.17 as tagged is impossible (the lint baseline lives in
-  the tagged tree); per `docs/releases.md` the next patch version
-  carries both fixes.
+- The pushed `v1.2.17` tag pointed at a tree that cannot pass its own
+  package gate (stale lint baseline, no locale). Moving a pushed tag
+  contradicts `docs/releases.md` and `AGENTS.md`; the maintainer
+  explicitly approved this one-time exception (2026-11-29) because no
+  Release, draft or published, had ever been created for the tag. The
+  standing policy is unchanged: treat pushed tags as final and cut a
+  new patch version instead.
