@@ -114,3 +114,29 @@ plus `skin_scale=2.0` and `use_fontsets=FALSE` starts with zero font
 warnings on stderr (only the environment's unrelated ALSA mixer note
 and the known GtkSpinButton deprecation remain), and the 2x playlist
 renders crisp 10x20 text.
+
+## Follow-up: repairing double-encoded playlist titles
+
+After the font fix, one stored netradio title still showed
+"worldâ□□s": the playlist file itself contained the title as
+double-encoded UTF-8 (`â` U+00E2 + U+0080 + U+0099 — the original
+`’` bytes E2 80 99 misread as ISO8859-1 and re-encoded by an earlier
+tool), and the now-faithful renderer draws exactly those characters.
+
+- **`xmms_charset_repair_double_utf8()`** (libxmms/charset.c):
+  repairs only round-trip-exact cases — valid UTF-8 that encodes back
+  to ISO8859-1 and re-decodes as UTF-8 with at least one multibyte
+  sequence. Genuine Unicode fails the ISO8859-1 encode (em dashes,
+  CJK), pure ASCII has no multibyte sequences, and genuine Latin-1
+  bytes fail validation — all pass through untouched. Idempotent.
+- **Hooks** (all title ingestion points, byte-transparent pipelines
+  verified first): m3u `#EXTINF` titles (`parse_extm3u_info`), PLS
+  `TitleN=` entries and playlist-load insertion
+  (`__playlist_ins_with_info`), and live plugin titles
+  (`playlist_set_info`). The stored file heals on the next
+  `save_config()`.
+- Verified against the user's real playlist: the garbled entry renders
+  as "The world’s #1 ..." (the built-in font's U+2019 glyph), and
+  `tests/test-charset-repair.c` covers the exact stored bytes,
+  idempotence, clean Unicode (quote, en dash, e-acute, hiragana),
+  invalid UTF-8, and NULL.

@@ -31,6 +31,12 @@ for XMMS GTK2.
   reports (emitted via g_printerr, covering legacy charsets no
   installable font provides) are suppressed. See
   `specs/2026-11-29-unicode-fontset-defaults.md`.
+- Double-encoded playlist titles are repaired at load and when live
+  metadata updates them: titles stored by tools that misread UTF-8 as
+  ISO8859-1 and re-encoded it ("The worldâ€™s #1") recover their
+  original text ("The world’s #1"). The repair is round-trip-exact —
+  genuine Unicode, pure ASCII, and Latin-1 byte strings pass through
+  untouched — and healed files persist on the next config save.
 
 ## [1.2.16] - 2026-11-29
 

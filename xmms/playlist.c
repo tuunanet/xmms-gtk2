@@ -20,6 +20,7 @@
 #include "xmms.h"
 #include <time.h>
 #include "libxmms/util.h"
+#include "libxmms/charset.h"
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -282,7 +283,11 @@ static void __playlist_ins_with_info(char *filename, long pos, char* title, int 
 	entry = g_malloc0(sizeof (PlaylistEntry));
 	entry->filename = g_strdup(filename);
 	if (title)
-		entry->title = g_strdup(title);
+	{
+		char *repaired = xmms_charset_repair_double_utf8(title);
+		entry->title = g_strdup(repaired ? repaired : title);
+		g_free(repaired);
+	}
 	entry->length = len;
 
 	PL_LOCK();
@@ -620,11 +625,15 @@ void playlist_play(void)
 
 void playlist_set_info(char *title, int length, int rate, int freq, int nch)
 {
+	char *repaired;
+
 	PL_LOCK();
 	if (playlist_position)
 	{
+		repaired = xmms_charset_repair_double_utf8(title);
 		g_free(playlist_position->title);
-		playlist_position->title = g_strdup(title);
+		playlist_position->title = g_strdup(repaired ? repaired : title);
+		g_free(repaired);
 		playlist_position->length = length;
 	}
 	PL_UNLOCK();
@@ -1182,8 +1191,16 @@ static void parse_extm3u_info(char *info, char **title, int *length)
 		*length *= 1000;
 	if ((str = strchr(info, ',')) != NULL)
 	{
+		char *repaired;
+
 		*title = g_strdup(str + 1);
 		g_strstrip(*title);
+		repaired = xmms_charset_repair_double_utf8(*title);
+		if (repaired)
+		{
+			g_free(*title);
+			*title = repaired;
+		}
 		if (strlen(*title) < 1)
 		{
 			g_free(*title);
