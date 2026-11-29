@@ -15,6 +15,23 @@ for XMMS GTK2.
 
 ## [Unreleased]
 
+### Fixed
+- Playlist fonts on HiDPI displays: bitmap XLFDs cannot upscale, so the
+  2x rewrite of the 6x12 default (24px semicondensed) matched no font
+  anywhere, producing startup charset-warning storms, "Failed to open
+  font" warnings, and a wrong-size 10px fallback. Known defaults now
+  snap to the largest real bitmap font (10x20) at skin scales of 2x
+  and up.
+- Playlist and main-window fonts now default to two-entry Unicode
+  fontsets (the ISO10646-1 twins ship as X server built-ins at the
+  exact default sizes). Internet-radio titles carrying U+2019 and
+  friends render correctly instead of mojibake, with ASCII metrics
+  unchanged from the old Latin-1 default. Stored Latin-1 defaults
+  migrate automatically. GDK's per-load "missing character sets"
+  reports (emitted via g_printerr, covering legacy charsets no
+  installable font provides) are suppressed. See
+  `specs/2026-11-29-unicode-fontset-defaults.md`.
+
 ## [1.2.16] - 2026-11-29
 
 ### Changed

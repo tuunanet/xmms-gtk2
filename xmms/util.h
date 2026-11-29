@@ -39,14 +39,35 @@
 #define XMMS_INTERIM_CLASSIC_FONT "fixed"
 #define XMMS_INTERIM_SEMICONDENSED_PLAYLIST_FONT \
 	"-misc-fixed-bold-r-semicondensed--13-120-75-75-c-60-iso8859-1"
+/* Previous single-entry Latin-1 defaults. Bitmap fonts cannot upscale,
+ * so these were replaced by the Unicode fontset defaults below; kept
+ * for the config migration list. */
+#define XMMS_INTERIM_LATIN1_PLAYLIST_FONT \
+	"-misc-fixed-medium-r-semicondensed--12-110-75-75-c-60-iso8859-1"
+#define XMMS_INTERIM_LATIN1_MAINWIN_FONT \
+	"-misc-fixed-medium-r-semicondensed--13-120-75-75-c-60-iso8859-1"
 /* Shipped briefly as the default playlist font scale, paired with the
  * 13px bold interim font above; migrated to 100 with the native 6x12
  * font so existing configs land on native-size rendering. */
 #define XMMS_INTERIM_PLAYLIST_FONT_SCALE 90
+/* Unicode-first fontset defaults. The ISO10646-1 twins ship as X
+ * server built-ins at exactly these sizes, so stream titles carrying
+ * U+2019 and friends render on both the wide-char and byte drawing
+ * paths; the Latin-1 entries keep ASCII metrics identical to the old
+ * default (no reflow). */
 #define XMMS_DEFAULT_PLAYLIST_FONT \
+	"-misc-fixed-medium-r-semicondensed--12-110-75-75-c-60-iso10646-1," \
 	"-misc-fixed-medium-r-semicondensed--12-110-75-75-c-60-iso8859-1"
 #define XMMS_DEFAULT_MAINWIN_FONT \
+	"-misc-fixed-medium-r-semicondensed--13-120-75-75-c-60-iso10646-1," \
 	"-misc-fixed-medium-r-semicondensed--13-120-75-75-c-60-iso8859-1"
+/* HiDPI snap font for skin scales of 2x and up. Bitmap XLFDs cannot
+ * upscale, so the naive 200% rewrite of the 6x12 default (24px
+ * semicondensed) matches no font anywhere; 10x20 is the largest real
+ * fixed font and exists in both encodings (file and built-in). */
+#define XMMS_HIDPI_PLAYLIST_FONT \
+	"-misc-fixed-medium-r-normal--20-200-75-75-c-100-iso10646-1," \
+	"-misc-fixed-medium-r-normal--20-200-75-75-c-100-iso8859-1"
 
 /* Playlist editor text scale, in percent of the configured font's size.
  * The default playlist font (6x12) is natively available, so the
@@ -94,6 +115,9 @@ GtkWidget *util_create_add_url_window(gchar *caption, GtkSignalFunc ok_func, Gtk
 GtkWidget *util_create_filebrowser(gboolean clear_pl_on_ok);
 gboolean util_filebrowser_is_dir(GtkFileSelection * filesel);
 GdkFont *util_font_load(gchar *name);
+GdkFont *util_font_try_load(const gchar *name);
+const gchar *util_font_resolve_default(const gchar *name);
+const gchar *util_font_snap_default(const gchar *canonical, gint scale_percent);
 gchar *util_font_scale_name(const gchar *name, gint scale);
 void util_set_cursor(GtkWidget *window);
 void util_dump_menu_rc(void);

@@ -915,24 +915,6 @@ GtkWidget * util_create_filebrowser(gboolean play_button)
 	return filebrowser;
 }
 
-static const gchar *util_font_resolve_default(const gchar *name)
-{
-	if (!strcmp(name, XMMS_LEGACY_PLAYLIST_FONT) ||
-	    !strcmp(name, XMMS_INTERIM_PLAYLIST_FONT) ||
-	    !strcmp(name, XMMS_INTERIM_FIXED_PLAYLIST_FONT) ||
-	    !strcmp(name, XMMS_INTERIM_PROPORTIONAL_PLAYLIST_FONT) ||
-	    !strcmp(name, XMMS_INTERIM_SEMICONDENSED_PLAYLIST_FONT) ||
-	    !strcmp(name, XMMS_DEFAULT_PLAYLIST_FONT))
-		return XMMS_DEFAULT_PLAYLIST_FONT;
-	if (!strcmp(name, XMMS_LEGACY_MAINWIN_FONT) ||
-	    !strcmp(name, XMMS_INTERIM_MAINWIN_FONT) ||
-	    !strcmp(name, XMMS_INTERIM_FIXED_MAINWIN_FONT) ||
-	    !strcmp(name, XMMS_INTERIM_PROPORTIONAL_MAINWIN_FONT) ||
-	    !strcmp(name, XMMS_DEFAULT_MAINWIN_FONT))
-		return XMMS_DEFAULT_MAINWIN_FONT;
-	return NULL;
-}
-
 /*
  * Rewrite a fully-specified XLFD with its pixel size (field 7) and point
  * size (field 8, decipoints) scaled to scale/100. The X server derives
@@ -941,7 +923,7 @@ static const gchar *util_font_resolve_default(const gchar *name)
  * specified XLFD (an alias such as "fixed" or a wildcard pattern), or
  * when scale is 100; the caller then loads the name unchanged.
  */
-gchar *util_font_scale_name(const gchar *name, gint scale)
+static gchar *util_font_scale_xlfd(const gchar *name, gint scale)
 {
 	gchar **fields;
 	gchar *scaled = NULL;
@@ -949,15 +931,6 @@ gchar *util_font_scale_name(const gchar *name, gint scale)
 	gchar *end;
 	glong pixel, point;
 	guint n_fields;
-
-	g_return_val_if_fail(name != NULL, NULL);
-
-	if (scale < XMMS_MIN_PLAYLIST_FONT_SCALE)
-		scale = XMMS_MIN_PLAYLIST_FONT_SCALE;
-	else if (scale > XMMS_MAX_PLAYLIST_FONT_SCALE)
-		scale = XMMS_MAX_PLAYLIST_FONT_SCALE;
-	if (scale == 100)
-		return NULL;
 
 	fields = g_strsplit(name, "-", 0);
 	n_fields = g_strv_length(fields);
@@ -992,29 +965,154 @@ out:
 	return scaled;
 }
 
+/*
+ * Scale a font name, which may be a single XLFD or a comma-separated
+ * fontset string. Each XLFD entry scales independently; aliases (e.g.
+ * "fixed") pass through unscaled. Returns NULL when nothing changes
+ * (scale of 100, or an unscaleable name).
+ */
+gchar *util_font_scale_name(const gchar *name, gint scale)
+{
+	gchar **entries;
+	gchar *entry_scaled;
+	gint i;
+
+	g_return_val_if_fail(name != NULL, NULL);
+
+	if (scale < XMMS_MIN_PLAYLIST_FONT_SCALE)
+		scale = XMMS_MIN_PLAYLIST_FONT_SCALE;
+	else if (scale > XMMS_MAX_PLAYLIST_FONT_SCALE)
+		scale = XMMS_MAX_PLAYLIST_FONT_SCALE;
+	if (scale == 100)
+		return NULL;
+
+	if (!strchr(name, ','))
+		return util_font_scale_xlfd(name, scale);
+
+	entries = g_strsplit(name, ",", 0);
+	for (i = 0; entries[i] != NULL; i++)
+	{
+		entry_scaled = util_font_scale_xlfd(entries[i], scale);
+		if (entry_scaled)
+		{
+			g_free(entries[i]);
+			entries[i] = entry_scaled;
+		}
+	}
+	return g_strjoinv(",", entries);
+}
+
+const gchar *util_font_resolve_default(const gchar *name)
+{
+	if (!name)
+		return NULL;
+	if (!strcmp(name, XMMS_LEGACY_PLAYLIST_FONT) ||
+	    !strcmp(name, XMMS_INTERIM_PLAYLIST_FONT) ||
+	    !strcmp(name, XMMS_INTERIM_FIXED_PLAYLIST_FONT) ||
+	    !strcmp(name, XMMS_INTERIM_PROPORTIONAL_PLAYLIST_FONT) ||
+	    !strcmp(name, XMMS_INTERIM_SEMICONDENSED_PLAYLIST_FONT) ||
+	    !strcmp(name, XMMS_INTERIM_LATIN1_PLAYLIST_FONT) ||
+	    !strcmp(name, XMMS_DEFAULT_PLAYLIST_FONT))
+		return XMMS_DEFAULT_PLAYLIST_FONT;
+	if (!strcmp(name, XMMS_LEGACY_MAINWIN_FONT) ||
+	    !strcmp(name, XMMS_INTERIM_MAINWIN_FONT) ||
+	    !strcmp(name, XMMS_INTERIM_FIXED_MAINWIN_FONT) ||
+	    !strcmp(name, XMMS_INTERIM_PROPORTIONAL_MAINWIN_FONT) ||
+	    !strcmp(name, XMMS_INTERIM_LATIN1_MAINWIN_FONT) ||
+	    !strcmp(name, XMMS_DEFAULT_MAINWIN_FONT))
+		return XMMS_DEFAULT_MAINWIN_FONT;
+	return NULL;
+}
+
+/*
+ * HiDPI snap for the known defaults. Bitmap XLFDs cannot upscale, so
+ * at skin scales of 2x and above the naive rewrite of the 6x12
+ * default asks for a 24px semicondensed that no font ships (the
+ * family tops out at 13px). The 10x20 fixed font is the largest real
+ * bitmap font and exists in both encodings. Custom font strings never
+ * snap; their callers retry unscaled instead.
+ */
+const gchar *util_font_snap_default(const gchar *canonical, gint scale_percent)
+{
+	if (canonical && !strcmp(canonical, XMMS_DEFAULT_PLAYLIST_FONT) &&
+	    scale_percent >= 200)
+		return XMMS_HIDPI_PLAYLIST_FONT;
+	return NULL;
+}
+
+/*
+ * GDK reports, per fontset load, every legacy charset the locale
+ * declares required (ISO8859-2..15, KOI8-R, JISX0208, KSC5601,
+ * GB2312, ...) that the fontset lacks. With the deliberate two-charset
+ * Unicode defaults that noise is pure log spam: no installable font
+ * set covers all of them at these sizes, and rendering of practical
+ * text is unaffected (specs/2026-11-29-unicode-fontset-defaults.md).
+ * gdk_fontset_load_for_display() emits these via g_printerr, which
+ * bypasses the g_log machinery entirely (no log handler or writer sees
+ * them), so install a filtering printerr handler once: swallow exactly
+ * the charset reports, forward everything else to the previous
+ * handler (or stderr, GLib's default).
+ */
+static GPrintFunc util_prev_printerr_handler;
+static gboolean util_printerr_installed;
+
+static void util_gdk_charset_printerr(const gchar *message)
+{
+	if (strstr(message, "does not support all the required character sets") ||
+	    strstr(message, "(Missing character set"))
+		return;
+	if (util_prev_printerr_handler)
+		util_prev_printerr_handler(message);
+	else
+		fputs(message, stderr);
+}
+
+static GdkFont *util_fontset_load(const gchar *name)
+{
+	if (!util_printerr_installed)
+	{
+		util_printerr_installed = TRUE;
+		util_prev_printerr_handler =
+			g_set_printerr_handler(util_gdk_charset_printerr);
+	}
+	return gdk_fontset_load(name);
+}
+
+/*
+ * Load a font honouring the use_fontsets preference, without any
+ * fallback rewriting. Returns NULL when nothing loads; callers decide
+ * on fallbacks (snap ladder, unscaled retry, classic "fixed").
+ */
+GdkFont *util_font_try_load(const gchar *name)
+{
+	GdkFont *font = NULL;
+
+	if (!name || !*name)
+		return NULL;
+
+	if (cfg.use_fontsets)
+	{
+		font = util_fontset_load(name);
+		if (!font)
+			font = gdk_font_load(name);
+	}
+	else
+	{
+		font = gdk_font_load(name);
+		if (!font)
+			font = util_fontset_load(name);
+	}
+	return font;
+}
+
 GdkFont *util_font_load(char *name)
 {
 	GdkFont *font;
 	const gchar *default_name;
 
-	/* Select the same built-in font used by the historical fallback path. */
+	/* Migrate the historical defaults to the current one. */
 	default_name = util_font_resolve_default(name);
-	if (default_name)
-	{
-		font = gdk_font_load(default_name);
-		if (!font)
-			font = gdk_font_load("fixed");
-	}
-	else if (!cfg.use_fontsets)
-	{
-		if ((font = gdk_font_load(name)) == NULL)
-			font = gdk_fontset_load(name);
-	}
-	else
-	{
-		if ((font = gdk_fontset_load(name)) == NULL)
-			font = gdk_font_load(name);
-	}
+	font = util_font_try_load(default_name ? default_name : name);
 
 	if (!font)
 	{
