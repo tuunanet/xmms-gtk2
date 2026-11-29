@@ -22,7 +22,7 @@ override_dh_auto_configure:
 
 override_dh_auto_test:
 ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
-	xvfb-run --auto-servernum $(MAKE) check
+	LC_ALL=C.UTF-8 xvfb-run --auto-servernum $(MAKE) check
 endif
 
 override_dh_auto_install:

@@ -45,6 +45,16 @@ for XMMS GTK2.
   quality by size (10x20 draws ’ as a cent-sign-like mark). Display
   only — stored strings keep their real characters.
 
+### Changed
+- Package builds run their test suite under `LC_ALL=C.UTF-8`, so the
+  fontset tests are deterministic on any runner: the bare Ubuntu 26.04
+  build container sets no locale, and under the resulting `C` locale
+  GDK cannot bind the default fontset's Unicode entry (measured in
+  `specs/2026-11-29-package-test-utf8-locale.md`).
+- The reviewed cppcheck baseline tracks the playlist `readdir` call
+  after the fontset edit moved it (C bright-line check no longer fails
+  the Mint package build).
+
 ## [1.2.16] - 2026-11-29
 
 ### Changed
