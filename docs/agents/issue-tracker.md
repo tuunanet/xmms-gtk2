@@ -20,6 +20,10 @@ File issues only into `tuunanet/xmms-gtk2`. Before the first `gh issue create` o
 
 ## Pull requests as a triage surface
 
+On `gh` 2.46, `gh pr edit` can fail with a retired GraphQL field; update a
+pull request body through the REST API instead:
+`gh api -X PATCH repos/tuunanet/xmms-gtk2/pulls/<n> -F body=@file.md`.
+
 **PRs as a request surface: no.** _(Set to `yes` if this repo treats external PRs as feature requests; the `triage` skill reads this flag.)_
 
 When set to `yes`, PRs run through the same labels and states as issues, using the `gh pr` equivalents:

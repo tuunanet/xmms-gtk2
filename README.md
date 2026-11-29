@@ -218,8 +218,8 @@ Run `./configure --help` for the full list.
 - **[Architecture](docs/architecture/README.md)** — UI, processing pipeline,
   plugins, external control, playlist/streaming, build/test, and skin format.
 - **[CHANGELOG.md](CHANGELOG.md)** — curated release history for this fork.
-- **[Release process](docs/releases.md)** — candidate builds, manual testing,
-  version tags, and draft GitHub Releases.
+- **[Release process](docs/releases.md)** — release preparation, validation
+  gates, version tags, package builds, and draft GitHub Releases.
 - **[CONTRIBUTORS.md](CONTRIBUTORS.md)** — original project credits and later
   maintenance attribution.
 - **[Upstream history](docs/history/README.md)** — archived release notes,
