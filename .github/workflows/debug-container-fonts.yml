@@ -1,0 +1,94 @@
+# One-off diagnostic: probe the release container font environments.
+# Explains the v1.2.17 package-build failure of
+# /font/default-playlist-font-is-unicode-fontset on Ubuntu 26.04 and
+# checks whether Linux Mint 22.3 would pass the same test. Not a
+# release gate; delete once the root cause is settled.
+name: Debug container font environments
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    strategy:
+      matrix:
+        include:
+          - name: ubuntu-2604
+            image: ubuntu:26.04
+          - name: mint-223
+            image: linuxmintd/mint22.3-amd64@sha256:f71f1a261ef2957022ae74ad2b89ebbc8fcb2f25e40d8d7cdb599aa9e2748a8e
+    name: Fonts on ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    container:
+      image: ${{ matrix.image }}
+    env:
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Record container locale and release
+        run: |
+          set -euo pipefail
+          head -2 /etc/os-release
+          printf 'LANG=%s LC_ALL=%s\n' \
+            "${LANG:-unset}" "${LC_ALL:-unset}"
+
+      - name: Probe X server built-in fonts
+        run: |
+          set -euo pipefail
+          apt-get update
+          apt-get install -y --no-install-recommends xvfb xauth x11-utils
+          echo "== semicondensed 12/13px + 10x20 fonts, before xfonts-base =="
+          xvfb-run --auto-servernum sh -c \
+            "xlsfonts | grep -E 'semicondensed--1[23]-|normal--20-200' | sort" \
+            || echo "(none)"
+
+      - name: Install xfonts-base and probe the target fonts
+        run: |
+          set -euo pipefail
+          apt-get install -y --no-install-recommends xfonts-base
+          echo "== exact target fonts, with xfonts-base =="
+          for f in \
+            '-misc-fixed-medium-r-semicondensed--12-110-75-75-c-60-iso10646-1' \
+            '-misc-fixed-medium-r-semicondensed--13-120-75-75-c-60-iso10646-1' \
+            '-misc-fixed-medium-r-normal--20-200-75-75-c-100-iso10646-1'; do
+            printf '%s -> ' "$f"
+            if xvfb-run --auto-servernum xlsfonts -fn "$f" >/dev/null 2>&1; then
+              echo MATCHES
+            else
+              echo "no match"
+            fi
+          done
+          echo "== U+2019 coverage of the 12-110 iso10646-1 font =="
+          xvfb-run --auto-servernum sh -c \
+            "xfd -fn '-misc-fixed-medium-r-semicondensed--12-110-75-75-c-60-iso10646-1' \
+               | grep -Ei '0x2019|right single' | head" \
+            || echo "(U+2019 not found in the font)"
+
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build the font test binary
+        run: |
+          set -euo pipefail
+          apt-get install -y --no-install-recommends \
+            build-essential pkg-config libgtk2.0-dev
+          touch aclocal.m4 configure config.h.in Makefile.in
+          ./configure --disable-esd >/dev/null
+          make -C tests test-font-load >/dev/null
+
+      - name: Run the font test across locales
+        run: |
+          set -euo pipefail
+          apt-get install -y --no-install-recommends locales
+          locale-gen en_US.UTF-8 >/dev/null || true
+          for loc in unset C C.UTF-8 en_US.UTF-8; do
+            printf '== LC_ALL=%s ==\n' "$loc"
+            if test "$loc" = unset; then
+              env -u LC_ALL -u LANG \
+                xvfb-run --auto-servernum ./tests/test-font-load \
+                && echo PASS || echo FAIL
+            else
+              LC_ALL="$loc" \
+                xvfb-run --auto-servernum ./tests/test-font-load \
+                && echo PASS || echo FAIL
+            fi
+          done
