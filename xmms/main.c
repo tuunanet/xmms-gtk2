@@ -576,6 +576,7 @@ static void read_config(void)
 	    !strcmp(cfg.playlist_font, XMMS_INTERIM_FIXED_PLAYLIST_FONT) ||
 	    !strcmp(cfg.playlist_font, XMMS_INTERIM_PROPORTIONAL_PLAYLIST_FONT) ||
 	    !strcmp(cfg.playlist_font, XMMS_INTERIM_SEMICONDENSED_PLAYLIST_FONT) ||
+	    !strcmp(cfg.playlist_font, XMMS_INTERIM_LATIN1_PLAYLIST_FONT) ||
 	    !strcmp(cfg.playlist_font, XMMS_INTERIM_CLASSIC_FONT))
 	{
 		g_free(cfg.playlist_font);
@@ -593,6 +594,7 @@ static void read_config(void)
 	    !strcmp(cfg.mainwin_font, XMMS_INTERIM_MAINWIN_FONT) ||
 	    !strcmp(cfg.mainwin_font, XMMS_INTERIM_FIXED_MAINWIN_FONT) ||
 	    !strcmp(cfg.mainwin_font, XMMS_INTERIM_PROPORTIONAL_MAINWIN_FONT) ||
+	    !strcmp(cfg.mainwin_font, XMMS_INTERIM_LATIN1_MAINWIN_FONT) ||
 	    !strcmp(cfg.mainwin_font, XMMS_INTERIM_CLASSIC_FONT))
 	{
 		g_free(cfg.mainwin_font);

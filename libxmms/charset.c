@@ -163,3 +163,40 @@ char* xmms_charset_to_utf8(const char *string)
 		return NULL;
 	return xmms_charset_convert(string, strlen(string), NULL, "UTF-8");
 }
+
+char* xmms_charset_repair_double_utf8(const char *utf8)
+{
+	char *latin1;
+	gsize latin1_len = 0;
+
+	if (!utf8)
+		return NULL;
+
+	if (!g_utf8_validate(utf8, -1, NULL))
+		return g_strdup(utf8);
+
+	/*
+	 * Repair titles stored by tools that misread UTF-8 as ISO8859-1
+	 * and re-encoded it ("The worldâ€™s" instead of "The world’s").
+	 * Only round-trip-exact cases: the string must encode back to
+	 * ISO8859-1, and those bytes must re-decode as UTF-8 with at
+	 * least one multibyte sequence. Genuine Unicode content fails
+	 * the ISO8859-1 encode (CJK, real punctuation such as em
+	 * dashes), pure ASCII has no multibyte sequences, and genuine
+	 * Latin-1 bytes fail UTF-8 validation — all pass through
+	 * untouched.
+	 */
+	latin1 = g_convert(utf8, -1, "ISO-8859-1", "UTF-8", NULL,
+			   &latin1_len, NULL);
+	if (!latin1)
+		return g_strdup(utf8);
+
+	if (!g_utf8_validate(latin1, latin1_len, NULL) ||
+	    g_utf8_strlen(latin1, latin1_len) == latin1_len)
+	{
+		g_free(latin1);
+		return g_strdup(utf8);
+	}
+
+	return latin1;
+}

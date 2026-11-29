@@ -494,6 +494,15 @@ void playlist_list_draw(Widget * w)
 			text = g_strdup_printf("%d. %s", i + 1, title);
 		else
 			text = g_strdup_printf("%s", title);
+		{
+			/* Bitmap display filter: typographic punctuation
+			 * draws inconsistently through the X11 UTF-8
+			 * conversion at bitmap sizes; draw the ASCII
+			 * counterparts (see util_filter_text). */
+			gchar *filtered = util_filter_text(text);
+			g_free(text);
+			text = filtered;
+		}
 
 		if (cfg.use_fontsets)
 			playlist_list_draw_string_wc(pl, playlist_list_font,
@@ -531,7 +540,9 @@ PlayList_List *create_playlist_list(GList ** wlist, GdkPixmap * parent, GdkGC * 
 
 void playlist_list_set_font(char *font, gint scale)
 {
+	gint percent;
 	gchar *scaled;
+	GdkFont *f;
 
 	if (playlist_list_font)
 		gdk_font_unref(playlist_list_font);
@@ -539,7 +550,24 @@ void playlist_list_set_font(char *font, gint scale)
 	/* The list follows the player's skin scale, so the text scales
 	 * with it too; playlist_font_scale is a percentage on top
 	 * (100 = match the scaled skin). */
-	scaled = util_font_scale_name(font, scale * PLAYLIST_SCALE);
-	playlist_list_font = util_font_load(scaled ? scaled : font);
+	percent = scale * PLAYLIST_SCALE;
+	scaled = util_font_scale_name(font, percent);
+	f = util_font_try_load(scaled ? scaled : font);
+	if (!f)
+	{
+		/* Bitmap XLFDs cannot upscale: 200% of the 6x12 default
+		 * asks for a 24px semicondensed that no font ships, and
+		 * the server answers with a charset-warning storm plus
+		 * the 10px "fixed" alias. Snap the known defaults to the
+		 * largest real bitmap font; custom strings retry
+		 * unscaled instead of snapping to a different family. */
+		f = util_font_try_load(util_font_snap_default(
+			util_font_resolve_default(font), percent));
+		if (!f)
+			f = util_font_try_load(font);
+	}
+	if (!f)
+		f = util_font_load(scaled ? scaled : font);
+	playlist_list_font = f;
 	g_free(scaled);
 }
