@@ -15,6 +15,8 @@ for XMMS GTK2.
 
 ## [Unreleased]
 
+## [1.2.17] - 2026-11-29
+
 ### Fixed
 - Playlist fonts on HiDPI displays: bitmap XLFDs cannot upscale, so the
   2x rewrite of the 6x12 default (24px semicondensed) matched no font
