@@ -25,6 +25,7 @@ EXTRA_DIST = \
 	docs/images/README.md \
 	docs/images/xmms.png \
 	docs/manual.md \
+	docs/releases.md \
 	mkinstalldirs \
 	packaging/debian/control \
 	packaging/debian/copyright \

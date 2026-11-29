@@ -155,6 +155,15 @@ xvfb-run --auto-servernum make check
 `make distcheck` rebuilds from a tarball and re-runs checks—the stricter bar
 used in CI.
 
+Building re-merges the translation catalogs: after almost any source change,
+and always on `make dist`, `po/*.po` and `po/*.gmo` show as modified. Those
+files are tracked; never include the churn in a commit.
+`git checkout HEAD -- po/` restores them, and running
+`touch po/*.po po/*.gmo` afterwards keeps the next build from re-merging them
+again. The release process
+([docs/releases.md](../releases.md#environment-caveats)) carries the same
+caveat where it matters most.
+
 ### C static analysis
 
 `make lint` invokes Cppcheck through `tools/run-c-lint.sh`. The runner owns the
