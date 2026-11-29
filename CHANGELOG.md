@@ -15,6 +15,8 @@ for XMMS GTK2.
 
 ## [Unreleased]
 
+## [1.2.16] - 2026-11-29
+
 ### Changed
 - New application icon (silver headphones on a black tile) replaces the
   legacy artwork everywhere the player and `wmxmms` show it: the window icon,
