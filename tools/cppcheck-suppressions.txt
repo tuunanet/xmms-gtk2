@@ -81,7 +81,7 @@ signConversion:xmms/fft.c:197 # legacy warning
 invalidPrintfArgType_sint:xmms/fft.c:201 # legacy warning
 invalidPrintfArgType_sint:xmms/fft.c:245 # legacy warning
 invalidPrintfArgType_sint:xmms/fft.c:246 # legacy warning
-readdirCalled:xmms/playlist.c:439 # legacy portability (Cppcheck 2.13)
+readdirCalled:xmms/playlist.c:444 # legacy portability (Cppcheck 2.13)
 readdirCalled:xmms/pluginenum.c:402 # legacy portability (Cppcheck 2.13)
 readdirCalled:xmms/pluginenum.c:424 # legacy portability (Cppcheck 2.13)
 invalidPrintfArgType_uint:xmms/prefswin.c:1389 # legacy warning
