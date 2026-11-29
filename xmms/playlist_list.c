@@ -494,6 +494,15 @@ void playlist_list_draw(Widget * w)
 			text = g_strdup_printf("%d. %s", i + 1, title);
 		else
 			text = g_strdup_printf("%s", title);
+		{
+			/* Bitmap display filter: typographic punctuation
+			 * draws inconsistently through the X11 UTF-8
+			 * conversion at bitmap sizes; draw the ASCII
+			 * counterparts (see util_filter_text). */
+			gchar *filtered = util_filter_text(text);
+			g_free(text);
+			text = filtered;
+		}
 
 		if (cfg.use_fontsets)
 			playlist_list_draw_string_wc(pl, playlist_list_font,

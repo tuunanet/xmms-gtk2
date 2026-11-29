@@ -37,6 +37,11 @@ for XMMS GTK2.
   original text ("The world’s #1"). The repair is round-trip-exact —
   genuine Unicode, pure ASCII, and Latin-1 byte strings pass through
   untouched — and healed files persist on the next config save.
+- Typographic punctuation (’ “ ” – — …) draws as its ASCII counterpart
+  in the playlist and textboxes at bitmap font sizes: the X11 UTF-8
+  conversion folds these into ISO8859-1 C1 bytes whose glyphs vary in
+  quality by size (10x20 draws ’ as a cent-sign-like mark). Display
+  only — stored strings keep their real characters.
 
 ## [1.2.16] - 2026-11-29
 

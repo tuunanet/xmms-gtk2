@@ -143,18 +143,24 @@ static gboolean textbox_should_scroll(TextBox *tb)
 void textbox_set_text(TextBox * tb, gchar * text)
 {
         lock_widget(tb);
-	
+
+	/* Bitmap display filter (see util_filter_text): applies to
+	 * both the skin-font and X-font paths, so typographic
+	 * punctuation draws as its ASCII counterpart instead of
+	 * garbage cells. */
+	text = util_filter_text(text ? text : "");
 	if (tb->tb_text)
 	{
 		if (!strcmp(text, tb->tb_text))
 		{
 		        unlock_widget(tb);
+			g_free(text);
 			return;
 		}
 		g_free(tb->tb_text);
 	}
 
-	tb->tb_text = g_strdup(text);
+	tb->tb_text = text;
 
 	unlock_widget(tb);
 	draw_widget(tb);

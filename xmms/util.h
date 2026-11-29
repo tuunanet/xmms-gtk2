@@ -119,6 +119,7 @@ GdkFont *util_font_try_load(const gchar *name);
 const gchar *util_font_resolve_default(const gchar *name);
 const gchar *util_font_snap_default(const gchar *canonical, gint scale_percent);
 gchar *util_font_scale_name(const gchar *name, gint scale);
+gchar *util_filter_text(const gchar *text);
 void util_set_cursor(GtkWidget *window);
 void util_dump_menu_rc(void);
 void util_read_menu_rc(void);

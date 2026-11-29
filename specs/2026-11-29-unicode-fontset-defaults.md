@@ -140,3 +140,26 @@ tool), and the now-faithful renderer draws exactly those characters.
   `tests/test-charset-repair.c` covers the exact stored bytes,
   idempotence, clean Unicode (quote, en dash, e-acute, hiragana),
   invalid UTF-8, and NULL.
+
+## Follow-up 2: ASCII display filter for bitmap drawing
+
+Glyph truth via XDrawString16: the built-in Unicode fixed fonts have a
+proper comma-quote for U+2019 at most sizes (12px semicondensed
+included) — but the X11 UTF-8 locale conversion (XmbDrawString /
+XwcDrawString) folds typographic punctuation into ISO8859-1 C1 bytes,
+and the ISO8859-1 PCF's glyph in that slot varies in quality by size:
+the 10x20 (the 2x snap font) draws U+2019 as a cent-sign-like mark.
+Pixel-diffing the true glyphs against the app-path output isolated the
+conversion, not the 10646 font.
+
+- **`util_filter_text()`** (util.c): display-time byte filter mapping
+  the CP1252-style punctuation sequences (‘ ’ ‚ “ ” „ – — − and …) to
+  their ASCII counterparts. Applied at draw only — playlist list draw
+  (both byte and wide-char paths, one shared call site) and
+  `textbox_set_text` (covering the skin-font and X-font marquee) — so
+  stored strings keep their real characters. Classic skinned players
+  drew ASCII punctuation; this is the native look for the bitmap UI.
+- `tests/test-text-filter.c`: mapping, pass-through for other
+  Unicode/ASCII, idempotence, NULL. The playlist e2e against the
+  user's real playlist now shows "The world's #1 ..." at 2x with no
+  artifacts.

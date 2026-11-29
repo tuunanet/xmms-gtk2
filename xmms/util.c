@@ -1041,6 +1041,70 @@ const gchar *util_font_snap_default(const gchar *canonical, gint scale_percent)
 }
 
 /*
+ * Bitmap display filter: rewrite typographic punctuation that the X11
+ * UTF-8 locale conversion folds into ISO8859-1 C1 bytes — where the
+ * bitmap fixed fonts' glyphs vary in quality by size (the 10x20 draws
+ * U+2019 as a cent-sign-like mark) — into their ASCII counterparts.
+ * The skinned UI draws with classic bitmap fixed fonts, so ASCII
+ * punctuation is the native look; the underlying strings keep their
+ * real characters, this only affects what is drawn. Everything else,
+ * including all other valid UTF-8, passes through untouched.
+ */
+gchar *util_filter_text(const gchar *text)
+{
+	static const struct
+	{
+		const gchar from[3];
+		const char to;
+	} map[] = {
+		{ "\xe2\x80\x98", '\'' }, /* ‘ */
+		{ "\xe2\x80\x99", '\'' }, /* ’ */
+		{ "\xe2\x80\x9a", ','  }, /* ‚ */
+		{ "\xe2\x80\x9c", '"'  }, /* “ */
+		{ "\xe2\x80\x9d", '"'  }, /* ” */
+		{ "\xe2\x80\x9e", '"'  }, /* „ */
+		{ "\xe2\x80\x93", '-'  }, /* – */
+		{ "\xe2\x80\x94", '-'  }, /* — */
+		{ "\xe2\x88\x92", '-'  }, /* − */
+	};
+	GString *out;
+	const guchar *p;
+	gboolean replaced;
+	guint i;
+
+	if (!text)
+		return NULL;
+
+	out = g_string_sized_new(strlen(text) + 8);
+	for (p = (const guchar *) text; *p; p++)
+	{
+		replaced = FALSE;
+		if (*p == 0xe2 && p[1] && p[2])
+		{
+			if (!memcmp(p, "\xe2\x80\xa6", 3)) /* … */
+			{
+				g_string_append(out, "...");
+				p += 2;
+				continue;
+			}
+			for (i = 0; i < G_N_ELEMENTS(map); i++)
+			{
+				if (!memcmp(p, map[i].from, 3))
+				{
+					g_string_append_c(out, map[i].to);
+					p += 2;
+					replaced = TRUE;
+					break;
+				}
+			}
+		}
+		if (!replaced)
+			g_string_append_c(out, *p);
+	}
+	return g_string_free(out, FALSE);
+}
+
+/*
  * GDK reports, per fontset load, every legacy charset the locale
  * declares required (ISO8859-2..15, KOI8-R, JISX0208, KSC5601,
  * GB2312, ...) that the fontset lacks. With the deliberate two-charset
